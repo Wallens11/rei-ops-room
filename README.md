@@ -2,29 +2,33 @@
 
 [![Tests](https://github.com/Wallens11/rei-ops-room/actions/workflows/test.yml/badge.svg)](https://github.com/Wallens11/rei-ops-room/actions/workflows/test.yml)
 ![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-5FA04E?logo=nodedotjs&logoColor=white)
-![Runtime dependencies: 0](https://img.shields.io/badge/runtime_dependencies-0-7cffba)
+![Server npm dependencies: 0](https://img.shields.io/badge/server_npm_dependencies-0-7cffba)
 [![License: MIT](https://img.shields.io/badge/license-MIT-65e4ff.svg)](LICENSE)
 
 A local-first control room for GitHub-driven coding agents. Turn approved issues
 into observable Claude Code or Codex runs, with queue state, runtime activity,
-human intervention points, and results visible in one real-time pixel-art room.
+human intervention points, and results visible in a live 3D studio.
 
-No framework, build step, hosted control plane, or runtime npm dependencies.
+The server uses Node built-ins. The 3D view loads a [local copy of Three.js](public/vendor/three/README.md) on demand. No build step is required.
 
 ![Rei Ops Room Safe Demo](public/rei-ops-room-demo.gif)
 
-*Captured from a real Safe Demo browser session: room state, operational panels,
-and Widget mode. The workload is simulated; GitHub, AI runtimes, and local
+*The browser recording uses scripted Safe Demo events to show walking,
+review, an input request and a connection interruption. GitHub, AI runtimes, and local
 operator data stay disconnected. [Watch the real interaction video](public/rei-ops-room-demo.mp4)
 or [view the static screenshot](public/safe-demo.jpg).*
 
 ## 60-Second Proof
 
+Run `npm run demo` in this checkout for Night Studio, or `npm start` for
+the live local dashboard. The 0.4.0 image starts in isolated Safe Demo mode.
+Use the local dashboard on the host to observe your own Codex sessions.
+
 ```bash
 docker run --rm \
   -p 127.0.0.1:4317:4317 \
   -e DEMO_MODE=true \
-  ghcr.io/wallens11/rei-ops-room:0.3.1
+  ghcr.io/wallens11/rei-ops-room:0.4.0
 ```
 
 Open `http://127.0.0.1:4317`. The simulated room shows an issue in progress,
@@ -80,7 +84,7 @@ cd rei-ops-room
 npm start
 # → http://localhost:4317
 
-# 3. Start the execute worker (in another terminal)
+# 3. Optional. Only start a worker when ready to run real tasks
 npm run execute-service -- start
 ```
 
@@ -93,12 +97,44 @@ npm run execute-service -- start
 ./rei init     # run setup wizard again
 ```
 
-### Agent Garden and desktop overlay
+### Night Studio
 
-Use the **Agent Garden** toggle in the room to replace the pixel crew with
-animated Reiko pets. Solo work shows Reiko handling the current chat. Specialist
-pets appear only when live agent jobs exist, and their movement and work poses
-come from the same runtime state as the operational panels.
+Open `http://127.0.0.1:4317/?mode=room` after `npm start`. No worker is
+needed to watch sessions. Run a normal coding task inside the configured
+workspace. The **Sessions** list shows each observed session, its source,
+repository and last signal. **Latest** jumps to the newest session. Select
+a person or the directional marker at the edge of the view to follow a
+session. **Rei HQ** frames the building and engineering floor. Use **Whole
+office** to see all departments or reset the camera to return to HQ.
+The street and lower floors are scenery. Only observed sessions and matched
+workers appear in the live view.
+
+Codex runs independently of Claude Code. `npm run check:claude` checks the
+optional Claude reader and movement offline with temporary test records.
+See [Night Studio](NIGHT_STUDIO.md) for authentication and log access.
+
+The keyboard-accessible list stays usable when
+WebGL 2 fails. **Widget** skips 3D. Reduced motion shows settled positions.
+
+- **Active** counts observed sessions and matched assignments. **Needs input**
+  and **Errors** filter sessions, independently of the blocked GitHub issue list.
+  A failed tool, a finished turn, a worker result and a closed issue have
+  different meanings. A single failure need not end the current task.
+- **New task** previews the local target and detected CLIs. Check the prompt
+  before confirming. Direct tasks bypass GitHub approval and may run immediately
+  when a worker is active. Without a worker they remain queued. CLI detection
+  does not establish login. **Mission** contains worker and issue controls.
+  Review the repository and issue number before approving execution.
+- **Open evidence** appears for direct results matched by session, task ID
+  and attempt. Linked issue runs can open GitHub run comments. If no link
+  exists, inspect the original runtime. **Chat with Rei** is a separate channel.
+- Older Pixel, Agent Garden and layout editor settings are ignored. The optional
+  desktop pet still uses the original overlay data contract. See the
+  [upgrade and verification notes](NIGHT_STUDIO.md) for sources and limits.
+
+### Optional macOS overlay
+
+Specialist pets appear only when live agent jobs exist in the overlay feed.
 
 On macOS, the optional desktop overlay starts as a transparent, always-on-top
 pet pod. It spotlights the most urgent active agent at a larger size, while the
@@ -133,8 +169,9 @@ The image runs as the non-root `node` user (UID 1000) and the `main` tag is
 published for both `linux/amd64` and `linux/arm64`. If you bind-mount a writable
 workspace for live execution, make sure UID 1000 can write to that directory.
 
-The published image is best suited to the safe demo and control-plane UI. Live
-execution also needs the selected AI runtime CLI and a mounted workspace.
+The image defaults to Safe Demo. Live execution requires an explicit
+`-e DEMO_MODE=false`, a configured runtime and a mounted workspace. Keep the
+port on loopback. The operator API contains private data and has no login.
 
 ---
 
@@ -205,9 +242,9 @@ If the file is absent, the defaults above are used.
 
 ## GitHub Webhook (optional)
 
-Point your GitHub repo's webhook to `http://your-server:4317/api/github/webhook`.
+Keep the dashboard on loopback. If you operate a signed webhook relay, forward only the webhook path to `http://127.0.0.1:4317/api/github/webhook`. Never expose the live dashboard or its other endpoints.
 
-Set `githubWebhookSecret` in `rei.config.json` (or `GITHUB_WEBHOOK_SECRET` env var) to the same secret you set in GitHub. Leave it empty to skip signature verification in dev.
+Set `githubWebhookSecret` in `rei.config.json` (or `GITHUB_WEBHOOK_SECRET` env var) to the same secret you set in GitHub. Configure the secret before using a relay.
 
 Rei wakes up the worker immediately on:
 - Issue labeled with `agent:rei` or `mode:*`
@@ -366,11 +403,15 @@ rei-ops-room/
 ├── rei                     # Bash launcher (start/stop/status)
 ├── public/                 # Frontend (vanilla JS, no bundler)
 │   ├── app.js
+│   ├── studio-3d.js           # Camera and scene
+│   ├── studio-render.js       # Depth cache and actor batches
+│   ├── studio-life.js         # Navigation and seat reservations
 │   ├── execute-agent-view.js
 │   ├── execute-metrics-panel.js
 │   ├── execute-artifacts-panel.js
 │   └── ...
 ├── tools/
+│   ├── studio-signals.mjs     # Bounded local session projection
 │   ├── execute-worker.mjs      # Core execution loop
 │   ├── execute-bridge.mjs      # GitHub → prompt builder
 │   ├── execute-queue.mjs       # Multi-worker queue

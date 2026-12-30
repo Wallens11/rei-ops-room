@@ -30,6 +30,9 @@ export function createStatusTransport({
   let freshnessTimeout = null;
   let mode = "connecting";
   let stopped = false;
+  // Discard late poll results and errors after a newer response or stream recovery.
+  let request = 0;
+  let lastAccepted = 0;
 
   function toTransportError(errorLike) {
     if (errorLike instanceof Error) {
@@ -86,19 +89,21 @@ export function createStatusTransport({
   }
 
   async function fetchStatusOnce() {
-    if (typeof fetchImpl !== "function") {
-      throw new Error("fetch is not available");
+    const ticket = ++request;
+    try {
+      if (typeof fetchImpl !== "function") throw new Error("fetch is not available");
+      const response = await fetchImpl(statusUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const status = await response.json();
+      if (stopped || ticket < lastAccepted) return;
+      lastAccepted = ticket;
+      onStatus(status);
+      armFreshnessTimeout();
+    } catch (error) {
+      if (stopped || ticket < lastAccepted) return;
+      lastAccepted = ticket;
+      onTransportError(error);
     }
-
-    const response = await fetchImpl(statusUrl, { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const status = await response.json();
-    onStatus(status);
-    armFreshnessTimeout();
-    return status;
   }
 
   function clearConnectTimeout() {
@@ -109,6 +114,7 @@ export function createStatusTransport({
   }
 
   function stopPolling() {
+    lastAccepted = ++request;
     if (!pollHandle) {
       return;
     }
@@ -123,9 +129,9 @@ export function createStatusTransport({
     }
 
     setMode("polling");
-    void fetchStatusOnce().catch(onTransportError);
+    void fetchStatusOnce();
     pollHandle = timers.setInterval(() => {
-      void fetchStatusOnce().catch(onTransportError);
+      void fetchStatusOnce();
     }, pollIntervalMs);
   }
 

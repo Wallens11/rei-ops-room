@@ -2,6 +2,7 @@ node_modules/
 .git/
 .claude/
 .impeccable/live/
+.impeccable/
 .env
 .env.*
 !.env.example

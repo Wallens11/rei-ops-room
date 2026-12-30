@@ -278,7 +278,15 @@ export function buildDemoWorkers() {
 // so the UI renders in a live-looking "coding" state.
 
 export function buildDemoRoomStatus() {
+  const now=Date.now()/1000;
   return {
+    studio_runtime: {
+      generated_at:now, sources:{codex:"simulated","claude-code":"simulated"},runtimes:[],target:"my-app",
+      agents: [
+        {id:"qa-codex",display_name:"Codex",assigned_zone:"lab",runtime:"codex",activity:"coding",task:"Fix N+1 query in /api/users"},
+        {id:"qa-claude",display_name:"Claude Code",assigned_zone:"backend",runtime:"claude-code",activity:"reviewing",task:"Review API pagination"}
+      ].map(agent=>({...agent,repo:"demo-user/my-app",presence:"active",source:"Simulated QA",signal_age_seconds:1,last_signal_at:now-1}))
+    },
     demo: true,
     generatedAt: new Date().toISOString(),
     workspaceRoot: "/workspace/my-app",

@@ -1,3 +1,6 @@
+import { projectRoot, readExecuteWorkerState } from "./tools/execute-worker-state.mjs";
+import { readStudioRuntime } from "./tools/studio-signals.mjs";
+import { probeAvailableRuntimes } from "./tools/runtimes/index.mjs";
 import crypto from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -882,12 +885,14 @@ async function previewExecuteAction(options = {}) {
 
 async function defaultApproveIssue({ issueNumber, repo }) {
   const module = await import("./tools/execute-bridge.mjs");
-  const resolvedRepo = repo ||
+  const resolvedRepo = runtimeConfig.repo ||
     (await inferGithubRepoSlug({ cwd: __dirname, remoteName: "origin" }).catch(() => null));
-  if (!resolvedRepo) {
-    const err = new Error("Cannot infer GitHub repo slug. Pass ?repo= parameter.");
-    err.statusCode = 400;
-    throw err;
+  if (!resolvedRepo || (repo && repo!==resolvedRepo)) {
+    throw Object.assign(new Error("Select an issue from the configured repository."),{statusCode:400});
+  }
+  const {issues}=await listGithubIssues({repo:resolvedRepo,labels:["agent:rei","mode:execute","status:todo"],limit:100});
+  if (!issues.some(item=>item.number===issueNumber && !item.labels.some(l=>["status:blocked","status:approved","status:in_progress"].includes(l)))) {
+    throw Object.assign(new Error("This issue is no longer eligible for approval."),{statusCode:409});
   }
   await module.approveExecuteIssue({ issueNumber, repo: resolvedRepo });
   return { approved: true, issueNumber, repo: resolvedRepo };
@@ -1340,7 +1345,23 @@ function inferPhase(thread, activity, logs, focus) {
   };
 }
 
+async function studioSnapshot() {
+  const [tasks,workers,runtimes,state] = await Promise.all([
+    readQueue().catch(()=>[]),readWorkers().catch(()=>[]),probeAvailableRuntimes().catch(()=>[]),
+    readExecuteWorkerState().catch(()=>null)
+  ]);
+  const snapshot = await readStudioRuntime({
+    workspaceRoot, codexHome, tasks, workers, lastResult:state?.lastResult, repo: path.basename(projectRoot),
+    threads: since => sqliteJson(stateDb, `SELECT id,cwd,rollout_path,source,archived FROM threads
+      WHERE updated_at >= ${since}
+      AND (cwd = ${quoteSql(workspaceRoot)} OR instr(cwd,${quoteSql(workspaceRoot+path.sep)})=1)
+      ORDER BY archived, updated_at DESC LIMIT 32;`)
+  });
+  return {...snapshot,runtimes, target:path.basename(projectRoot)};
+}
 async function getStatus() {
+  const generatedAt = new Date().toISOString();
+  const studio = studioSnapshot().catch(()=>({available:false,agents:[]}));
   const nowSeconds = Math.floor(Date.now() / 1000);
   const latestThreadSql = `
     SELECT
@@ -1488,7 +1509,7 @@ async function getStatus() {
   applyExecuteOverlay(roomState, executeSignals);
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt, studio_runtime: await studio,
     workspaceRoot,
     ...roomState
   };
@@ -2008,7 +2029,7 @@ async function serveStatic(requestPath, response) {
 
   try {
     const file = await fs.readFile(filePath);
-    response.writeHead(200, { "Content-Type": contentType(filePath) });
+    response.writeHead(200, { "Content-Type": contentType(filePath), "Cache-Control": "no-cache", "X-Content-Type-Options":"nosniff" });
     response.end(file);
   } catch {
     response.writeHead(404);
@@ -2376,7 +2397,21 @@ export function createServer({
   serveStatic: serveStaticImpl = serveStatic
 } = {}) {
   return http.createServer(async (request, response) => {
-    const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
+    let url;
+    try {
+      const origin = new URL("http://" + (request.headers.host || "localhost"));
+      url = new URL(request.url || "/", origin);
+      if (!demoMode && url.pathname.startsWith("/api/") &&
+          (!["localhost","127.0.0.1","[::1]"].includes(origin.hostname) ||
+            (request.headers.origin && request.headers.origin !== origin.origin) ||
+            request.headers["sec-fetch-site"] === "cross-site")) {
+        writeJson(response,403,{error:"Use the local Rei Ops Room origin."});
+        return;
+      }
+    } catch {
+      writeJson(response,400,{error:"Invalid request URL."});
+      return;
+    }
 
     if (
       demoMode &&
@@ -2638,6 +2673,10 @@ export function createServer({
           return;
         }
 
+        if (task.length > 16000 || (body.runtimeId != null && !["codex","claude-code"].includes(body.runtimeId))) {
+          writeJson(response,400,{error:"Invalid task length or unsupported runtime."});
+          return;
+        }
         const entry = await enqueueTask({
           task,
           context: body?.context || null,
@@ -3116,7 +3155,7 @@ export function createServer({
         const issueParam = url.searchParams.get("issue");
         const issueNumber = issueParam ? Number(issueParam) : null;
         const artifacts = await listArtifactsImpl({ issueNumber: Number.isFinite(issueNumber) ? issueNumber : null });
-        writeJson(response, 200, { artifacts });
+        writeJson(response, 200, { artifacts: artifacts.map(({filePath,...item})=>item) });
       } catch (error) {
         writeJson(response, 500, { error: "Failed to read artifacts", detail: String(error) });
       }
@@ -3133,8 +3172,10 @@ export function createServer({
       }
       response.writeHead(200, {
         "Content-Type": artifact.contentType,
+        "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+        "Referrer-Policy": "no-referrer",
         "Content-Length": artifact.content.length,
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff"
       });
       response.end(artifact.content);

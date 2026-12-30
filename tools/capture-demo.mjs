@@ -204,7 +204,7 @@ try {
   const page = await context.newPage();
   await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 15_000 });
   await page.locator("#demo-banner:not([hidden])").waitFor({ state: "visible" });
-  await page.locator("#room-canvas").waitFor({ state: "visible" });
+  await page.locator("#studio-viewport canvas:visible").first().waitFor({ state: "visible" });
   await page.waitForTimeout(800);
 
   await page.screenshot({

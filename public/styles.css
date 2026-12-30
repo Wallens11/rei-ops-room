@@ -237,10 +237,6 @@ p {
 
 /* ─── Buttons & controls ──────────────────────────────────────────────────── */
 .ghost-button,
-.editor-toggle,
-.editor-action-button,
-.editor-step-button,
-.editor-nudge-button,
 .report-only-button,
 .view-button {
   font: inherit;
@@ -276,18 +272,6 @@ p {
 .ghost-button[aria-expanded="true"] {
   background: oklch(0.72 0.115 35 / 0.16);
   border-color: oklch(0.72 0.115 35 / 0.45);
-}
-
-body.pet-garden-mode #pet-garden-toggle {
-  color: var(--bg-0);
-  background: var(--mint);
-  border-color: oklch(0.82 0.13 155);
-  box-shadow: 2px 2px 0 oklch(0.46 0.09 155);
-}
-
-body.pet-garden-mode #pet-garden-toggle::before {
-  content: "●";
-  font-size: 8px;
 }
 
 .kbd {
@@ -549,208 +533,6 @@ body.pet-garden-mode #pet-garden-toggle::before {
   font-size: 11.5px;
 }
 
-#room-canvas {
-  display: block;
-  width: min(100%, calc(min(60vh, 520px) * 1.5238));
-  max-width: 100%;
-  height: auto;
-  max-height: min(60vh, 520px);
-  aspect-ratio: 640 / 420;
-  border-radius: var(--radius-sm);
-  border: 1px solid oklch(0.38 0.03 80);
-  background: #171210;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  box-shadow:
-    inset 0 0 0 1px oklch(0 0 0 / 0.5),
-    4px 4px 0 var(--shadow-ink);
-}
-
-.scene-shell {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  position: relative;
-  padding-bottom: 4px;
-}
-
-.pet-garden-roster {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pet-garden-roster[hidden] {
-  display: none;
-}
-
-.pet-garden-roster li {
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
-  color: var(--muted);
-  font: 600 11px/1.25 var(--mono-font);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.scene-detail-card {
-  margin-top: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
-}
-
-.scene-detail-card h3 {
-  font-size: 14px;
-  margin-bottom: 2px;
-}
-
-.scene-detail-card p {
-  line-height: 1.35;
-  font-size: 12px;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* ─── Layout editor ───────────────────────────────────────────────────────── */
-.layout-editor {
-  margin-top: 12px;
-  padding: 14px;
-  border: 1px dashed oklch(0.72 0.115 35 / 0.5);
-  border-radius: var(--radius-sm);
-  background: oklch(0.72 0.115 35 / 0.05);
-}
-
-.layout-editor-head,
-.layout-editor-body,
-.layout-editor-controls {
-  display: grid;
-  gap: 12px;
-}
-
-.layout-editor-head {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-  align-items: end;
-}
-
-.layout-editor-head h3 {
-  font-size: clamp(18px, 1.7vw, 22px);
-  margin-bottom: 4px;
-}
-
-.layout-editor-body {
-  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 320px);
-  align-items: start;
-}
-
-.editor-entity-list {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-content: start;
-}
-
-.editor-entity-button {
-  border: 1px solid var(--line);
-  background: var(--bg-1);
-  color: var(--muted);
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 12px;
-  font-family: var(--mono-font);
-  cursor: pointer;
-}
-
-.editor-entity-button.is-active {
-  color: var(--ink);
-  background: oklch(0.72 0.115 35 / 0.16);
-  border-color: oklch(0.72 0.115 35 / 0.45);
-}
-
-.editor-step-row,
-.editor-action-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.editor-step-button,
-.editor-action-button {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
-  font-size: 12px;
-  font-family: var(--mono-font);
-  box-shadow: 2px 2px 0 var(--shadow-ink);
-}
-
-.editor-step-button:active,
-.editor-action-button:active,
-.editor-nudge-button:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--shadow-ink);
-}
-
-.editor-step-button.is-active {
-  background: oklch(0.8 0.115 80 / 0.18);
-  border-color: oklch(0.8 0.115 80 / 0.5);
-}
-
-.editor-action-button.is-secondary,
-.editor-import-label {
-  background: var(--bg-0);
-  color: var(--muted);
-}
-
-.editor-import-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.editor-pad {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-}
-
-.editor-pad-row {
-  display: flex;
-  gap: 8px;
-}
-
-.editor-nudge-button {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
-  font-size: 17px;
-  box-shadow: 2px 2px 0 var(--shadow-ink);
-}
-
-.editor-nudge-button-center {
-  width: 70px;
-  font-size: 10px;
-  font-family: var(--pixel-font);
-  color: var(--faint);
-  cursor: default;
-  box-shadow: none;
-}
 
 /* ─── Room caption ────────────────────────────────────────────────────────── */
 .room-caption {
@@ -799,8 +581,7 @@ body.pet-garden-mode #pet-garden-toggle::before {
 #github-queue-detail,
 #github-report-detail,
 #github-report-note,
-#repo-context-title,
-#scene-detail-body {
+#repo-context-title {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -874,8 +655,7 @@ body.pet-garden-mode #pet-garden-toggle::before {
   font-family: var(--mono-font);
 }
 
-.legend-item::before,
-.crew-dot {
+.legend-item::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -883,16 +663,11 @@ body.pet-garden-mode #pet-garden-toggle::before {
   flex-shrink: 0;
 }
 
-.legend-item.frontend,
-.crew-item.frontend .crew-dot { color: var(--cyan); }
-.legend-item.backend,
-.crew-item.backend .crew-dot { color: var(--mint); }
-.legend-item.database,
-.crew-item.database .crew-dot { color: var(--amber); }
-.legend-item.review,
-.crew-item.review .crew-dot { color: var(--rose); }
-.legend-item.lab,
-.crew-item.lab .crew-dot { color: var(--violet); }
+.legend-item.frontend { color: var(--cyan); }
+.legend-item.backend { color: var(--mint); }
+.legend-item.database { color: var(--amber); }
+.legend-item.review { color: var(--rose); }
+.legend-item.lab { color: var(--violet); }
 
 /* ─── Inspector ───────────────────────────────────────────────────────────── */
 .inspector {
@@ -1160,8 +935,7 @@ body.pet-garden-mode #pet-garden-toggle::before {
 }
 
 /* ─── Lists ───────────────────────────────────────────────────────────────── */
-.stack-list,
-.crew-list {
+.stack-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -1169,8 +943,7 @@ body.pet-garden-mode #pet-garden-toggle::before {
   gap: 10px;
 }
 
-.stack-list li,
-.crew-item {
+.stack-list li {
   display: grid;
   gap: 6px;
   padding: 10px 0 0;
@@ -1178,40 +951,23 @@ body.pet-garden-mode #pet-garden-toggle::before {
   transition: background 0.15s;
 }
 
-.stack-list li:first-child,
-.crew-item:first-child {
+.stack-list li:first-child {
   padding-top: 0;
   border-top: 0;
 }
 
-.item-head,
-.crew-head {
+.item-head {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.item-head strong,
-.crew-name {
+.item-head strong {
   font-size: 15px;
   font-weight: 650;
 }
 
-.crew-state {
-  margin-left: auto;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 10px;
-  text-transform: lowercase;
-  letter-spacing: 0.06em;
-  font-family: var(--pixel-font);
-}
-
-.crew-note,
 .stack-list p {
   color: var(--muted);
   line-height: 1.5;
@@ -1746,8 +1502,6 @@ body.widget-mode .topbar {
 
 body.widget-mode .panel-grid,
 body.widget-mode .workspace-dock,
-body.widget-mode .layout-editor,
-body.widget-mode #editor-toggle,
 body.widget-mode .smart-digest,
 body.widget-mode .ops-tabs,
 body.widget-mode #palette-open {
@@ -1795,10 +1549,6 @@ body.widget-mode .inspector {
     grid-template-columns: 1fr;
   }
 
-  .layout-editor-head,
-  .layout-editor-body {
-    grid-template-columns: 1fr;
-  }
 
   .ops-tabs-hint { display: none; }
 }
@@ -1837,10 +1587,6 @@ body.widget-mode .inspector {
   .topbar-actions button,
   .topbar-actions a {
     min-height: 44px;
-  }
-
-  .pet-garden-roster {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   button,
@@ -1888,11 +1634,6 @@ body.widget-mode .inspector {
     font-size: 10px;
   }
 
-  .scene-shell canvas {
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100%;
-  }
 
   .toast-stack {
     left: 10px;

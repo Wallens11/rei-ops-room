@@ -66,8 +66,9 @@ tools/
   runtimes/             Claude Code + Codex runtime adapters
 public/
   index.html            UI shell
-  app.js                Canvas renderer (pixel art scene)
-  styles.css            All styles
+  app.js                Dashboard integration
+  studio-*.js           3D workspace, sessions and movement
+  styles.css, studio.css  Dashboard and room styles
   rei-brain-panel.js    Memory / cost / mood panel
   rei-chat-panel.js     Live chat widget
 tests/

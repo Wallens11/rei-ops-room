@@ -227,7 +227,7 @@ export async function claimNextQueuedTask() {
  * @param result — result summary (saved on permanent failure)
  * Return: true if retried, false if permanently failed.
  */
-export async function requeueForRetry(id, { result = null } = {}) {
+export async function requeueForRetry(id, { result = null, sessionKey = null } = {}) {
   const tasks = await readQueue();
   const task = tasks.find((t) => t.id === id);
   if (!task) return false;
@@ -238,6 +238,7 @@ export async function requeueForRetry(id, { result = null } = {}) {
   if (retryCount > maxRetries) {
     // Retry quota exhausted — mark as permanent failure
     task.status = "failed";
+    if (sessionKey) task.sessionKey=sessionKey;
     task.result = result ? String(result).trim() : null;
     task.finishedAt = new Date().toISOString();
     await saveQueue(tasks);
@@ -262,13 +263,14 @@ export async function requeueForRetry(id, { result = null } = {}) {
  * @param status — "done" | "failed"
  * @param result — execution result summary (string)
  */
-export async function resolveQueueTask(id, { status, result = null } = {}) {
+export async function resolveQueueTask(id, { status, result = null, sessionKey = null } = {}) {
   const tasks = await readQueue();
   const task = tasks.find((t) => t.id === id);
 
   if (!task) return;
 
   task.status = status;
+  if (sessionKey) task.sessionKey=sessionKey;
   task.result = result ? String(result).trim() : null;
   task.finishedAt = new Date().toISOString();
   await saveQueue(tasks);
@@ -350,7 +352,8 @@ export async function registerWorker({ workerId, pid, runtimeId = null } = {}) {
 export async function updateWorkerActivity(workerId, {
   taskId = null,
   issueNumber = null,
-  runtimeId = null
+  runtimeId = null,
+  sessionKey = null
 } = {}) {
   const workers = await readWorkers();
   const worker = workers.find((w) => w.workerId === workerId);
@@ -359,6 +362,7 @@ export async function updateWorkerActivity(workerId, {
     worker.currentTaskId = taskId;
     worker.currentIssueNumber = issueNumber;
     worker.currentRuntimeId = runtimeId;
+    worker.sessionKey = sessionKey;
     worker.updatedAt = new Date().toISOString();
   }
 

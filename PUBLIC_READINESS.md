@@ -1,6 +1,7 @@
 # Public Readiness Audit
 
-Audit date: 2026-07-25
+Historical audit dated 2026-07-25. The interface and test counts below apply to that release.
+See [Night Studio](NIGHT_STUDIO.md) for 0.4.0 changes and verification steps.
 
 ## Verdict
 

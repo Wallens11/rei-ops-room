@@ -35,38 +35,10 @@ test("public controls have explicit labels and visible keyboard focus", async ()
   assert.match(css, /:focus-visible/);
 });
 
-test("Agent Garden is an accessible persisted view backed by the pet atlas renderer", async () => {
-  const [html, app, css] = await Promise.all([
-    fs.readFile(indexUrl, "utf8"),
-    fs.readFile(appUrl, "utf8"),
-    fs.readFile(stylesUrl, "utf8")
-  ]);
-
-  assert.match(
-    html,
-    /id="pet-garden-toggle"[^>]+aria-pressed="false"[^>]*>\s*Agent Garden\s*<\/button>/
-  );
-  assert.match(html, /id="pet-garden-status"[^>]+aria-live="polite"/);
-  assert.match(html, /id="room-canvas"[^>]+aria-describedby="pet-garden-status"/);
-  assert.match(html, /id="pet-garden-roster"[^>]+aria-label="Agent Garden role and task status"/);
-  assert.match(app, /PET_GARDEN_STORAGE_KEY/);
-  assert.match(app, /petFrameAt\(/);
-  assert.match(app, /context\.drawImage\(\s*petSprite/);
-  assert.match(app, /let petSpriteFailed = false/);
-  assert.match(app, /petGardenToggle\.disabled = petSpriteFailed/);
-  assert.match(app, /petSpriteFailed = true/);
-  assert.match(app, /function renderPetGardenRoster\(/);
-  assert.match(app, /petOverlayAgents\(renderState\.statusFresh \? renderState\.data : null, VISUAL_CAST\)/);
-  assert.match(app, /petGardenRenderActors\(/);
-  assert.match(app, /petAgentStatusLabel\(agent/);
-  assert.match(app, /petLabelBox\(/);
-  assert.match(app, /context\.measureText\(label\)\.width/);
-  assert.match(app, /petGardenActiveStatus\(agents,\s*\{\s*demo:/);
-  assert.doesNotMatch(app, /Six animated Reiko pets/);
-  assert.match(app, /workstream\.source_status \|\| workstream\.status/);
-  assert.match(css, /body\.pet-garden-mode[\s\S]+#pet-garden-toggle/);
-  assert.match(css, /\.pet-garden-roster/);
-  assert.match(css, /\.stream-item\.failed/);
+test("one accessible 3D view with camera, fallback and session navigation", async () => {
+  const html=await fs.readFile(indexUrl,"utf8");
+  assert.doesNotMatch(html,/pet-garden|room-canvas|layout-editor|editor-toggle/);
+  for (const id of ["studio-viewport","studio-retry","studio-area","studio-filters","studio-desks","studio-follow","studio-latest"]) assert.ok(html.includes('id="'+id+'"'));
 });
 
 test("desktop pet overlay announces compact and squad states and drops stale transport state", async () => {
@@ -105,13 +77,10 @@ test("desktop pet overlay announces compact and squad states and drops stale tra
   );
 });
 
-test("main Agent Garden marks transport failures stale instead of animating the last payload", async () => {
-  const app = await fs.readFile(appUrl, "utf8");
-
-  assert.match(app, /statusFresh:\s*false/);
-  assert.match(app, /function visibleAgentStates\(/);
-  assert.match(app, /renderState\.statusFresh = false/);
-  assert.match(app, /Agent Garden offline\. Last live agent state was cleared\./);
+test("offline freezes the renderer and leaves a semantic roster",async()=>{
+  const source=await fs.readFile(new URL("../public/studio-view.js",import.meta.url),"utf8");
+  assert.match(source,/renderer.setConnection\(online\)/);
+  assert.match(source,/Connection lost · animation paused/);
 });
 
 test("smart digest follows live room status instead of waiting for its slow polling cycle", async () => {
@@ -208,7 +177,7 @@ test("direct task failures have an announced inline status and preserve failed i
   );
   assert.match(app, /const result = await submitDirectTaskRequest\(/);
   assert.match(app, /if \(!result\.ok\)[\s\S]+taskQueueStatus\.textContent = result\.message/);
-  assert.match(app, /if \(elements\.taskQueueInput\) elements\.taskQueueInput\.value = ""/);
+  assert.match(app, /if \(elements\.taskQueueInput\.value\.trim\(\) === task\) elements\.taskQueueInput\.value = ""/);
 });
 
 test("public repository ignores local environment files", async () => {
@@ -266,7 +235,8 @@ test("README gives visitors a truthful 60-second proof path", async () => {
 
   assert.match(readme, /^## 60-Second Proof$/m);
   assert.match(proofSection, /http:\/\/127\.0\.0\.1:4317/);
-  assert.match(proofSection, /ghcr\.io\/wallens11\/rei-ops-room:0\.3\.1/);
+  const manifest = JSON.parse(await fs.readFile(new URL("../package.json",import.meta.url),"utf8"));
+  assert.ok(proofSection.includes("ghcr.io/wallens11/rei-ops-room:"+manifest.version));
   assert.match(proofSection, /simulated/i);
   assert.match(proofSection, /does not connect to GitHub or launch an AI runtime/i);
   assert.match(proofSection, /500\+ automated tests/i);

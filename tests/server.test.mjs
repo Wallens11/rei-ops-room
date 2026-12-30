@@ -1473,6 +1473,8 @@ test("createServer GET /api/execute/artifacts/:filename serves HTML artifact", a
 
   assert.equal(response.status, 200);
   assert.ok(response.headers.get("content-type").startsWith("text/html"));
+  assert.match(response.headers.get("content-security-policy"), /^sandbox; default-src 'none'/);
+  assert.equal(response.headers.get("cache-control"),"no-store");
   const text = await response.text();
   assert.ok(text.includes("diagram"));
 });
@@ -1686,4 +1688,18 @@ test("createServer GET /api/execute/metrics returns 500 on error", async (t) => 
 
   assert.equal(res.status, 500);
   assert.ok(body.error);
+});
+
+test("live API denies browser requests from foreign origins before reading status",async t=>{
+  let reads=0;
+  const server=createServer({getStatus:async()=>({reads:++reads})});
+  server.listen(0,"127.0.0.1");
+  await once(server,"listening");
+  t.after(()=>server.close());
+  const origin="http://127.0.0.1:"+server.address().port;
+  const denied=await fetch(origin+"/api/status",{headers:{origin:"https://foreign.example"}});
+  assert.equal(denied.status,403);
+  assert.equal(reads,0);
+  assert.equal((await fetch(origin+"/api/status",{headers:{origin}})).status,200);
+  assert.equal(reads,1);
 });

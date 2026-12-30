@@ -99,19 +99,12 @@ function plural(n, word) {
 function composeDigest({ status, metrics, costs, issues, queue }) {
   const bits = [];
 
-  const phase = status?.phase?.title || status?.phase || null;
-  const task = status?.task?.title || null;
-  if (task && phase && String(phase).toLowerCase() !== "standby") {
-    bits.push(`Rei is on <strong>${escapeHtml(String(task).slice(0, 80))}</strong>`);
-  } else if (phase && String(phase).toLowerCase() !== "standby") {
-    bits.push(`Rei is in <strong>${escapeHtml(String(phase))}</strong>`);
-  } else {
-    bits.push("Rei is <strong>watching</strong> — quiet room");
-  }
-
-  const running = (queue || []).filter((t) => t.status === "running" || t.status === "launching").length;
+  const sessions = status?.studio_runtime?.agents || [];
+  const active = sessions.filter(a=>a.presence==="active");
+  bits.push(status?.demo ? "Safe Demo" : status?.studio_runtime?.available===false ? "Sources unavailable" :
+    active.length ? "<strong>"+plural(active.length,"active session")+"</strong>" : "No active sessions");
   const queued = (queue || []).filter((t) => t.status === "queued").length;
-  if (running > 0) bits.push(`${plural(running, "run")} live`);
+
   if (queued > 0) bits.push(`${queued} queued`);
 
   const todo = issues?.summary?.todo ?? 0;
@@ -146,7 +139,7 @@ function renderDigest({ markSynced = false } = {}) {
   );
   setTabBadge(
     "activity",
-    digestState.queue.filter((task) => task.status === "running").length
+    digestState.queue.filter((task) => task.status === "in_progress").length
   );
 }
 
@@ -162,7 +155,7 @@ async function refreshDigest() {
   const queue = queueData?.tasks || [];
   if (Array.isArray(issues?.issues)) issueCache = issues.issues;
 
-  digestState.status = status;
+  if (!digestState.status || Date.parse(status?.generatedAt)>Date.parse(digestState.status.generatedAt)) digestState.status = status;
   digestState.metrics = metrics;
   digestState.costs = costs;
   digestState.issues = issues;
@@ -187,13 +180,19 @@ let paletteSelected = 0;
 
 function focusElement(el) {
   if (!el) return;
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.closest("details")?.setAttribute("open", "");
+  el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   setTimeout(() => el.focus(), 250);
 }
 
 function clickElement(el) {
   if (el && !el.disabled) el.click();
 }
+
+$("studio-task")?.addEventListener("click", () => {
+  setTab("mission");
+  focusElement($("task-queue-input"));
+});
 
 function baseActions() {
   return [
@@ -202,14 +201,12 @@ function baseActions() {
     { icon: "📡", label: "Go to Activity tab", hint: "3", run: () => setTab("activity") },
     { icon: "✏️", label: "New direct task for Rei", hint: "t", run: () => { setTab("mission"); focusElement($("task-queue-input")); } },
     { icon: "💬", label: "Chat with Rei", hint: "/", run: () => {
-        const panel = $("rei-chat-panel");
-        if (panel) panel.classList.remove("collapsed");
+        if ($("rei-chat-panel")?.classList.contains("collapsed")) $("rei-chat-header").click();
         focusElement($("rei-chat-input"));
       } },
     { icon: "🔍", label: "Search Rei's memory", run: () => { setTab("brain"); focusElement($("brain-memory-search")); } },
     { icon: "📋", label: "Generate handoff recap", run: () => { setTab("mission"); clickElement($("handoff-generate-button")); } },
     { icon: "🤖", label: "Toggle autopilot", run: () => clickElement($("github-autopilot-button")) },
-    { icon: "🛠", label: "Toggle layout editor", run: () => clickElement($("editor-toggle")) },
     { icon: "🪟", label: "Switch room / widget view", run: () => {
         const next = document.body.classList.contains("widget-mode") ? "room" : "widget";
         const btn = document.querySelector(`.view-button[data-mode="${next}"]`);
@@ -222,7 +219,7 @@ function baseActions() {
       icon: "⬡",
       label: `Open #${issue.number} — ${issue.title}`,
       hint: "github",
-      run: () => { if (issue.url) window.open(issue.url, "_blank", "noopener"); }
+      run: () => { if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+$/.test(issue.url)) window.open(issue.url, "_blank", "noopener,noreferrer"); }
     }))
   ];
 }
@@ -391,7 +388,7 @@ function diffQueueForToasts(tasks) {
     } else if (task.status === "failed") {
       showToast(`✕ Run failed: ${label}`, { tone: "bad", meta: task.runtimeId || "" });
       notifyDesktop("Rei run failed", label);
-    } else if (task.status === "running" && (prev === "queued" || prev === "launching")) {
+    } else if (task.status === "in_progress" && (prev === "queued" || prev === "launching")) {
       showToast(`▶ Rei picked up: ${label}`, { meta: task.runtimeId || "" });
     }
   }
@@ -410,7 +407,7 @@ window.addEventListener("rei-live:panels", (event) => {
   const tasks = event.detail?.queue?.tasks;
   if (Array.isArray(tasks)) {
     diffQueueForToasts(tasks);
-    setTabBadge("activity", tasks.filter((task) => task.status === "running").length);
+    setTabBadge("activity", tasks.filter((task) => task.status === "in_progress").length);
   }
 });
 
@@ -478,7 +475,7 @@ document.addEventListener("keydown", (event) => {
       break;
     case "/":
       event.preventDefault();
-      $("rei-chat-panel")?.classList.remove("collapsed");
+      if ($("rei-chat-panel")?.classList.contains("collapsed")) $("rei-chat-header").click();
       focusElement($("rei-chat-input"));
       break;
     case "?": toggleHelp(); break;
