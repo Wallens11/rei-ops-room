@@ -236,3 +236,31 @@ test("createStatusTransport drops a silent stream after the freshness watchdog e
   assert.deepEqual(fetchCalls, ["/api/status"]);
   assert.match(errors[0]?.message || "", /stale/i);
 });
+
+test("late fallback polls cannot replace a newer snapshot, reopen a handoff or mark SSE offline", async () => {
+  const timers = createFakeTimers();
+  const calls = [];
+  const received = [];
+  let source;
+  const transport = createStatusTransport({
+    EventSourceCtor: class extends FakeEventSource {
+      constructor(url) { super(url); source = this; }
+    },
+    timers: timers.api,
+    fetchImpl: () => new Promise((resolve, reject) => calls.push({resolve, reject})),
+    onStatus: status => received.push(status),
+    onTransportError: error => received.push(error.message)
+  });
+  transport.start();
+  source.emitError(new Error("down"));
+  timers.intervals[0].fn();
+  calls[1].resolve({ok:true, json:async () => "new poll"});
+  await new Promise(resolve => setImmediate(resolve));
+  calls[0].resolve({ok:true, json:async () => "old poll"});
+  timers.intervals[0].fn();
+  source.emitMessage(JSON.stringify("stream"));
+  calls[2].reject(new Error("late failure"));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(received, ["down", "new poll", "stream"]);
+  transport.stop();
+});

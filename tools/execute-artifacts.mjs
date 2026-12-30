@@ -166,7 +166,14 @@ export async function readArtifactFile(filename) {
 
   const filePath = path.join(DIAGRAMS_DIR, safe);
   try {
-    const content = await fs.readFile(filePath);
+    if (!(await readArtifacts()).some(item=>item.filename===safe)) return null;
+    const handle = await fs.open(filePath,fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    let content;
+    try {
+      const stat=await handle.stat();
+      if (!stat.isFile() || stat.size>8*1024*1024) return null;
+      content=await handle.readFile();
+    } finally { await handle.close(); }
     return { content, contentType: "text/html; charset=utf-8", filename: safe };
   } catch {
     return null;

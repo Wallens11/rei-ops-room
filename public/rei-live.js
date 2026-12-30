@@ -34,6 +34,7 @@ let connected = false;
 
 /** @param {LivePanelsPayload} payload */
 function ingest(payload) {
+  if (latest.generatedAt && Date.parse(payload.generatedAt) <= Date.parse(latest.generatedAt)) return;
   if (payload.queue) latest.queue = payload.queue;
   if (payload.metrics) latest.metrics = payload.metrics;
   if (payload.costs) latest.costs = payload.costs;

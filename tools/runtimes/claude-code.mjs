@@ -6,7 +6,7 @@
  *   RUNTIME_ID, RUNTIME_LABEL, resolveCommand(), buildInvocation()
  *
  * Cara kerja:
- *   claude --print --dangerously-skip-permissions
+ *   claude --print
  *   --print = non-interactive/headless mode, output ke stdout.
  *   Prompt dikirim via stdin.
  *
@@ -38,8 +38,7 @@ export function buildInvocation({ command, repoCwd, resumeSessionId = null } = {
   const args = [
     "--print",
     "--output-format", "stream-json",
-    "--verbose",
-    "--dangerously-skip-permissions"
+    "--verbose"
   ];
 
   if (resumeSessionId) {

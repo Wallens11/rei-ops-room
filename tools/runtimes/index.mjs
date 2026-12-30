@@ -94,9 +94,9 @@ export async function probeAvailableRuntimes(env = process.env) {
   for (const runtime of RUNTIME_LIST) {
     try {
       const command = await runtime.resolveCommand({ env });
-      if (path.isAbsolute(command)) {
-        await fs.access(command);
-      }
+      const candidates = path.isAbsolute(command) ? [command] :
+        (env.PATH || "").split(path.delimiter).filter(path.isAbsolute).map(dir=>path.join(dir,command));
+      await Promise.any(candidates.map(file=>fs.access(file,fs.constants.X_OK)));
       available.push(runtime.RUNTIME_ID);
     } catch {
       // binary not found

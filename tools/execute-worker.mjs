@@ -43,6 +43,7 @@ import {
 } from "./rei-self-review.mjs";
 import { narrate } from "./rei-narration.mjs";
 import { notifyRun } from "./rei-webhooks.mjs";
+import { sessionStart } from "./studio-signals.mjs";
 import { clearSessionPin, readSessionPin, writeSessionPin } from "./execute-sessions.mjs";
 import { injectSkills } from "./inject-skills.mjs";
 import { scanRunArtifacts } from "./execute-artifacts.mjs";
@@ -403,6 +404,7 @@ async function runMission({
   runDir,
   signal = null,
   resumeSessionId = null,
+  onSession = null,
   onChildPid = () => {}
 } = {}) {
   await fs.mkdir(runDir, { recursive: true });
@@ -436,7 +438,22 @@ async function runMission({
 
     onChildPid(child.pid || null);
 
+    let pendingSession=Promise.resolve(), header="", linked=false;
     child.stdout.on("data", (chunk) => {
+      if (onSession && !linked && header.length < 65536) {
+        header += chunk.toString("utf8").slice(0,65536);
+        const lines=header.split("\n");
+        header=lines.pop();
+        for (const line of lines) {
+          try {
+            const key=sessionStart(runtimeId,JSON.parse(line));
+            if (!key) continue;
+            linked=true;
+            pendingSession=Promise.resolve(onSession(key)).catch(()=>{});
+            break;
+          } catch { /* ignore non-protocol output */ }
+        }
+      }
       stdoutChunks.push(Buffer.from(chunk));
       stream.write(chunk);
       // outputMode "stdout": collect stdout as the last message
@@ -457,6 +474,7 @@ async function runMission({
     });
 
     child.on("close", async (exitCode, exitSignal) => {
+      await pendingSession;
       if (finished) return;
       finished = true;
       void (async () => {
@@ -589,8 +607,13 @@ async function runDirectTask({
     await updateWorkerActivity(workerId, { taskId: task.id, runtimeId });
   }
 
+  let sessionKey=null;
   const mission = await runMission({
     runtimeId,
+    onSession: async key=>{
+      sessionKey=key;
+      if (workerId) await updateWorkerActivity(workerId,{taskId:task.id,runtimeId,sessionKey:key});
+    },
     repoCwd: projectRoot,
     prompt,
     runDir,
@@ -612,9 +635,9 @@ async function runDirectTask({
   if (status === "failed") {
     // Retry with backoff — if maxRetries is exhausted, requeueForRetry
     // will automatically mark the task as "failed".
-    await requeueForRetry(task.id, { result: lastMessage || null });
+    await requeueForRetry(task.id, { sessionKey, result: lastMessage || null });
   } else {
-    await resolveQueueTask(task.id, { status: "done", result: lastMessage || null });
+    await resolveQueueTask(task.id, { sessionKey, status: "done", result: lastMessage || null });
   }
 
   // Record to learning log
@@ -679,6 +702,7 @@ export async function executeNextIssue({
   cwd = projectRoot,
   repo = null,
   signal = null,
+  workerId = null,
   codexCommand = "codex", // backward-compat — ignored if availableRuntimes is provided
   availableRuntimes = null, // null = fall back to codex only
   runner = undefined,
@@ -826,6 +850,7 @@ export async function executeNextIssue({
   let lastMessage = "";
   let activeRunDir = runDir;
   let activeRuntimeId = initialRuntimeId;
+  let activeSessionKey = null;
 
   // Execution timeout: cancel the mission if the runtime hangs too long.
   // Compose with the outer signal if present (from the worker loop AbortController).
@@ -853,8 +878,14 @@ export async function executeNextIssue({
       issueRef: `#${preview.target.number}`
     });
 
+    activeSessionKey=null;
+    if (workerId) await updateWorkerActivity(workerId,{issueNumber:preview.target.number,runtimeId});
     mission = await runMissionImpl({
       runtimeId,
+      onSession: key=>{
+        activeSessionKey=key;
+        return workerId && updateWorkerActivity(workerId,{issueNumber:preview.target.number,runtimeId,sessionKey:key});
+      },
       repoCwd: cwd,
       prompt: preview.prompt,
       runDir: attemptRunDir,
@@ -1078,6 +1109,7 @@ export async function executeNextIssue({
       detail: result.detail,
       lastResult: {
         ...result,
+        ...(activeSessionKey ? {sessionKey:activeSessionKey,repo:preview.repo} : {}),
         finishedAt: new Date().toISOString()
       }
     });
@@ -1121,6 +1153,7 @@ export async function executeNextIssue({
       detail: result.detail,
       lastResult: {
         ...result,
+        ...(activeSessionKey ? {sessionKey:activeSessionKey,repo:preview.repo} : {}),
         finishedAt: new Date().toISOString()
       }
     });
@@ -1169,6 +1202,7 @@ export async function executeNextIssue({
       detail: result.detail,
       lastResult: {
         ...result,
+        ...(activeSessionKey ? {sessionKey:activeSessionKey,repo:preview.repo} : {}),
         finishedAt: new Date().toISOString()
       }
     });
@@ -1210,6 +1244,7 @@ export async function executeNextIssue({
     detail: result.detail,
     lastResult: {
       ...result,
+      ...(activeSessionKey ? {sessionKey:activeSessionKey,repo:preview.repo} : {}),
       finishedAt: new Date().toISOString()
     }
   });
@@ -1341,6 +1376,7 @@ export async function runExecuteWorker({
 
     // Priority 2: GitHub issue queue (existing behavior)
     const result = await executeAction({
+      workerId,
       cwd,
       repo,
       signal,
@@ -1349,6 +1385,7 @@ export async function runExecuteWorker({
       runner,
       onStateChange: persistState
     });
+    await updateWorkerActivity(workerId,{}).catch(()=>{});
     const signature = createExecuteWorkerResultSignature(result);
 
     if (signature !== lastSignature) {

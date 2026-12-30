@@ -12,7 +12,7 @@
 const POLL_MS = 3_000;
 
 const panelEl    = document.getElementById("rei-chat-panel");
-const toggleEl   = document.getElementById("rei-chat-toggle");
+const toggleEl   = document.getElementById("rei-chat-header");
 const listEl     = document.getElementById("rei-chat-list");
 const formEl     = document.getElementById("rei-chat-form");
 const inputEl    = document.getElementById("rei-chat-input");
@@ -23,11 +23,13 @@ if (!panelEl) {
   // Page didn't ship the chat panel markup; do nothing.
 } else {
   let lastTimestamp = null;
-  let collapsed = localStorage.getItem("rei-chat-collapsed") === "true";
+  let collapsed = localStorage.getItem("rei-chat-collapsed") !== "false";
   let unread = 0;
   applyCollapsed();
 
   function applyCollapsed() {
+    toggleEl?.setAttribute("aria-expanded", String(!collapsed));
+    document.getElementById("rei-chat-toggle").textContent = collapsed ? "Open" : "Close";
     if (collapsed) {
       panelEl.classList.add("collapsed");
     } else {

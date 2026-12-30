@@ -5,13 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Rei Ops Room</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Silkscreen:wght@400;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap"
-    />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/studio.css" />
   </head>
   <body>
     <div id="demo-banner" class="demo-banner" role="status" hidden>
@@ -25,41 +20,26 @@
     <main class="shell">
       <header class="topbar">
         <div class="rei-identity">
-          <div class="rei-avatar" title="Rei — autonomous agent">
-            <svg viewBox="0 0 16 16" width="26" height="26" aria-hidden="true" shape-rendering="crispEdges">
-              <rect x="3" y="2" width="10" height="3" fill="#4a3d63"/>
-              <rect x="2" y="4" width="2" height="5" fill="#4a3d63"/>
-              <rect x="12" y="4" width="2" height="5" fill="#4a3d63"/>
-              <rect x="4" y="5" width="8" height="6" fill="#f2d8b8"/>
-              <rect x="5" y="7" width="2" height="2" fill="#2c2233"/>
-              <rect x="9" y="7" width="2" height="2" fill="#2c2233"/>
-              <rect x="6" y="12" width="4" height="2" fill="#e8b35a"/>
-            </svg>
+          <div class="rei-avatar" title="Rei Ops Room">
+            <img src="/favicon.svg" alt="" width="34" height="34" />
           </div>
           <div>
-            <div class="rei-name">REI OPS ROOM</div>
-            <div class="rei-tagline">autonomous agent · night shift</div>
+            <div class="rei-name">Rei Ops Room</div>
+            <div class="rei-tagline">Local workspace</div>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <button id="palette-open" class="ghost-button" type="button" title="Command palette">
-            <span class="kbd">⌘K</span> commands
-          </button>
           <div class="view-switch" aria-label="View mode">
             <button class="view-button is-active" data-mode="room" type="button">Room</button>
             <button class="view-button" data-mode="widget" type="button">Widget</button>
           </div>
-          <button
-            id="pet-garden-toggle"
-            class="ghost-button"
-            type="button"
-            aria-pressed="false"
-          >
-            Agent Garden
+          <button id="palette-open" class="ghost-button" type="button" title="Command palette">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+            Commands <span class="kbd">⌘K</span>
           </button>
-          <button id="editor-toggle" class="ghost-button" type="button" aria-expanded="false">
-            Layout Edit
+          <button id="studio-task" class="ghost-button" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>New task
           </button>
         </div>
       </header>
@@ -71,154 +51,91 @@
         <span id="smart-digest-sync" class="digest-sync mono" title="Last sync">·</span>
       </section>
 
-      <section class="workspace-dock">
-        <article class="workspace-card workspace-card-active">
-          <p class="panel-label">Active Room</p>
-          <h3 id="active-room-repo">workspace</h3>
-          <p id="active-room-meta" class="dim mono">1 issue | standby</p>
-          <p id="active-room-title" class="dim">No active room yet.</p>
-        </article>
-
-        <div id="sleeping-room-list" class="sleeping-room-list"></div>
-      </section>
-
+      <div id="studio-filters" role="group" aria-label="Filter sessions">
+        <button data-filter="all" aria-pressed="true">All sessions</button>
+        <button data-filter="active">Active</button>
+        <button data-filter="attention">Needs input</button>
+        <button data-filter="failed">Errors</button>
+      </div>
       <section class="room-layout">
         <article class="room-card">
-          <div class="room-overlay">
-            <div class="pill-row">
-              <span id="status-pill" class="status-pill status-idle">Idle</span>
-              <span id="phase-chip" class="chip">Standby</span>
-              <span id="focus-chip" class="chip">Lead Table</span>
-              <span id="assignment-chip" class="chip" hidden>Next: Review</span>
-              <span id="mode-chip" class="chip">Solo</span>
-              <span id="confidence-chip" class="chip">focus 46%</span>
-            </div>
-            <span id="activity-age" class="activity-age">— rei watching —</span>
+          <div class="studio-bar">
+            <h1><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14z"/><path d="M17 3v6m-3-3h6"/></svg>Night Studio</h1>
+            <button type="button" id="studio-latest">Latest</button>
+            <select id="studio-area" aria-label="Camera area">
+              <option value="hq" selected>Rei HQ</option>
+              <option value="agent" disabled>Following</option>
+              <option value="office">Work hall</option>
+              <option value="overview">Whole office</option>
+              <option value="lobby">Queue lobby</option>
+              <option value="testing">Test lab</option>
+              <option value="reviewRoom">Review</option>
+              <option value="inputRoom">Decisions</option>
+              <option value="canteen">Cafeteria</option>
+              <option value="nap">Quiet room</option>
+              <option value="relax">Lounge</option>
+            </select>
           </div>
-
-          <div class="scene-shell">
-            <canvas
-              id="room-canvas"
-              width="640"
-              height="420"
-              aria-label="Rei operations room"
-              aria-describedby="pet-garden-status"
-            ></canvas>
-            <p id="pet-garden-status" class="sr-only" aria-live="polite">
-              Pixel crew view active.
-            </p>
-            <ul
-              id="pet-garden-roster"
-              class="pet-garden-roster"
-              aria-label="Agent Garden role and task status"
-              hidden
-            ></ul>
+          <div id="studio-notice" role="status" hidden>
+            3D is unavailable. Sessions and task controls remain active.
+            <button type="button" id="studio-retry">Retry 3D</button>
           </div>
-
-          <div class="scene-detail-card">
-            <p class="panel-label">Scene Detail</p>
-            <h3 id="scene-detail-title">Room details</h3>
-            <p id="scene-detail-body" class="dim">
-              Hover a desk or click Rei to inspect her current state.
-            </p>
+          <div id="studio-viewport"></div>
+          <div class="studio-controls">
+            <button type="button" id="studio-follow">Follow session</button>
+            <div id="studio-camera" role="group" aria-label="Camera controls">
+              <button type="button" data-camera="out" aria-label="Zoom out">−</button>
+              <button type="button" data-camera="left" aria-label="Rotate left" title="Rotate left"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6m-6 0a9 9 0 1 1 2.5 7"/></svg></button>
+              <button type="button" data-camera="reset" aria-label="Reset camera" title="Reset camera"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2"/></svg></button>
+              <button type="button" data-camera="right" aria-label="Rotate right" title="Rotate right"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5v6h-6m6 0a9 9 0 1 0-2.5 7"/></svg></button>
+              <button type="button" data-camera="in" aria-label="Zoom in">+</button>
+            </div>
           </div>
-
-          <section id="layout-editor" class="layout-editor" hidden>
-            <div class="layout-editor-head">
-              <div>
-                <p class="panel-label">Office Editor</p>
-                <h3 id="editor-entity-title">Lead Table</h3>
-                <p id="editor-entity-meta" class="dim mono">zone:lab | x 322 | y 216</p>
-              </div>
-              <p id="editor-status" class="dim">
-                Layout is using default schema.
-              </p>
-            </div>
-
-            <div class="layout-editor-body">
-              <div id="editor-entity-list" class="editor-entity-list"></div>
-
-              <div class="layout-editor-controls">
-                <div class="editor-step-row">
-                  <button class="editor-step-button is-active" data-editor-step="4" type="button">4px</button>
-                  <button class="editor-step-button" data-editor-step="8" type="button">8px</button>
-                  <button class="editor-step-button" data-editor-step="16" type="button">16px</button>
-                </div>
-
-                <div class="editor-pad" aria-label="Move selected layout entity">
-                  <button class="editor-nudge-button" data-editor-nudge="up" type="button">↑</button>
-                  <div class="editor-pad-row">
-                    <button class="editor-nudge-button" data-editor-nudge="left" type="button">←</button>
-                    <button class="editor-nudge-button editor-nudge-button-center" type="button" disabled>move</button>
-                    <button class="editor-nudge-button" data-editor-nudge="right" type="button">→</button>
-                  </div>
-                  <button class="editor-nudge-button" data-editor-nudge="down" type="button">↓</button>
-                </div>
-
-                <div class="editor-action-row">
-                  <button id="editor-save" class="editor-action-button" type="button">Save Local</button>
-                  <button id="editor-reset" class="editor-action-button is-secondary" type="button">Reset</button>
-                  <button id="editor-export" class="editor-action-button is-secondary" type="button">Export JSON</button>
-                  <label class="editor-action-button is-secondary editor-import-label">
-                    Import JSON
-                    <input id="editor-import" type="file" accept=".json,application/json" hidden />
-                  </label>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <div class="room-caption">
-            <div class="caption-block">
-              <p class="panel-label">Room Phase</p>
-              <h2 id="phase-title">Standby</h2>
-              <p id="phase-reason" class="dim">
-                Rei is in standby. Quiet — waiting for signals.
-              </p>
-            </div>
-
-            <div class="caption-block">
-              <p id="focus-label" class="panel-label">Active Desk</p>
-              <h2 id="focus-title">Lead Table</h2>
-              <p id="focus-reason" class="dim">
-                No hot desk yet. Rei is scanning.
-              </p>
-              <p id="assignment-hint" class="dim mono" hidden></p>
-            </div>
-
-            <div class="caption-block mission-block">
-              <p class="panel-label">Current Task</p>
-              <h3 id="task-title">Rei on standby</h3>
-              <p id="task-repo" class="dim mono">rei | watching</p>
-            </div>
-
-            <div class="caption-block skill-block">
-              <p class="panel-label">Skill Pulse</p>
-              <div id="skill-list" class="skill-list"></div>
-            </div>
-
-            <div class="legend">
-              <span class="legend-item frontend">Frontend</span>
-              <span class="legend-item backend">Backend</span>
-              <span class="legend-item database">Database</span>
-              <span class="legend-item review">Review</span>
-              <span class="legend-item lab">Lead</span>
+          <div class="studio-selection">
+            <div class="studio-selected-copy">
+              <p class="panel-label" id="studio-focus"></p>
+              <div id="studio-tasks"></div>
+              <p id="studio-transfer"></p>
             </div>
           </div>
         </article>
 
         <aside class="inspector">
           <article class="panel compact-panel">
-            <p class="panel-label">Current Objective</p>
+            <div class="objective-heading">
+              <p class="panel-label">Session details</p>
+              <span id="objective-phase-chip" class="chip">Connecting</span>
+            </div>
             <h3 id="objective-title">Loading...</h3>
             <p id="objective-meta" class="mono dim">...</p>
             <div class="meta-row">
               <span id="objective-repo-chip" class="chip">repo</span>
-              <span id="objective-phase-chip" class="chip">phase</span>
             </div>
             <p id="objective-detail" class="thread-title">Loading active objective...</p>
+            <a id="studio-issue" target="_blank" rel="noopener noreferrer" hidden></a>
+            <ol id="studio-history"></ol>
+            <button id="studio-evidence" type="button" hidden>Open evidence</button>
           </article>
 
+          <article class="panel stations">
+            <div class="stations-heading">
+              <h2>Sessions</h2>
+              <span id="status-pill" class="status-pill status-idle">Idle</span>
+            </div>
+            <div id="studio-desks" role="group" aria-label="Inspect session"></div>
+            <span id="activity-age" class="activity-age">Connecting…</span>
+          </article>
+          <details class="panel" id="studio-blocked" hidden>
+            <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span id="blocked-count"></span></summary>
+            <ul id="blocked-issues"></ul>
+          </details>
+        </aside>
+      </section>
+
+      <details id="studio-context">
+        <summary>Runtime &amp; workspace details</summary>
+        <div class="studio-context-grid">
+          <p class="dim">Legacy diagnostics reflect the latest Codex thread and worker signals. They do not represent all sessions.</p>
           <article id="runtime-panel" class="panel compact-panel">
             <p class="panel-label">Live Now</p>
             <h3 id="runtime-live-title">No live activity yet.</h3>
@@ -233,8 +150,69 @@
             <p id="repo-context-cwd" class="mono dim">-</p>
             <p id="repo-context-title" class="dim">No specific repo context yet.</p>
           </article>
-        </aside>
-      </section>
+          <div>
+            <div class="room-overlay">
+              <div class="pill-row">
+                <span id="phase-chip" class="chip">Standby</span>
+                <span id="focus-chip" class="chip">Lead Table</span>
+                <span id="assignment-chip" class="chip" hidden>Next: Review</span>
+                <span id="mode-chip" class="chip">Solo</span>
+                <span id="confidence-chip" class="chip">focus 46%</span>
+              </div>
+            </div>
+
+            <div class="room-caption">
+              <div class="caption-block">
+                <p class="panel-label">Room Phase</p>
+                <h2 id="phase-title">Standby</h2>
+                <p id="phase-reason" class="dim">
+                  Rei is in standby. Quiet — waiting for signals.
+                </p>
+              </div>
+
+              <div class="caption-block">
+                <p id="focus-label" class="panel-label">Active Desk</p>
+                <h2 id="focus-title">Lead Table</h2>
+                <p id="focus-reason" class="dim">
+                  No hot desk yet. Rei is scanning.
+                </p>
+                <p id="assignment-hint" class="dim mono" hidden></p>
+              </div>
+
+              <div class="caption-block mission-block">
+                <p class="panel-label">Current Task</p>
+                <h3 id="task-title">Rei on standby</h3>
+                <p id="task-repo" class="dim mono">rei | watching</p>
+              </div>
+
+              <div class="caption-block skill-block">
+                <p class="panel-label">Skill Pulse</p>
+                <div id="skill-list" class="skill-list"></div>
+              </div>
+
+              <div class="legend">
+                <span class="legend-item frontend">Frontend</span>
+                <span class="legend-item backend">Backend</span>
+                <span class="legend-item database">Database</span>
+                <span class="legend-item review">Review</span>
+                <span class="legend-item lab">Lead</span>
+              </div>
+            </div>
+
+            <section class="workspace-dock">
+              <article class="workspace-card workspace-card-active">
+                <p class="panel-label">Active Room</p>
+                <h3 id="active-room-repo">workspace</h3>
+                <p id="active-room-meta" class="dim mono">1 issue | standby</p>
+                <p id="active-room-title" class="dim">No active room yet.</p>
+              </article>
+
+              <div id="sleeping-room-list" class="sleeping-room-list"></div>
+            </section>
+
+          </div>
+        </div>
+      </details>
 
       <!-- Tab bar — managed by rei-smart.js -->
       <nav id="ops-tabs" class="ops-tabs" aria-label="Dashboard sections">
@@ -320,7 +298,8 @@
             <span id="task-queue-chip" class="item-chip">idle</span>
             <span id="worker-status-badge" class="item-chip" title="Execute worker status">worker stopped</span>
           </div>
-          <textarea
+          <p class="dim" id="task-target">Checking execution target…</p>
+          <textarea maxlength="16000"
             id="task-queue-input"
             class="field-textarea"
             placeholder="Describe a task for Rei..."
@@ -414,11 +393,6 @@
         </article>
 
         <article class="panel" data-tab="activity">
-          <p class="panel-label">Squad Cast</p>
-          <ul id="crew-list" class="crew-list"></ul>
-        </article>
-
-        <article class="panel" data-tab="activity">
           <p class="panel-label">Event Timeline</p>
           <ul id="event-list" class="stack-list"></ul>
         </article>
@@ -431,16 +405,16 @@
     </main>
 
     <!-- ── Floating Rei chat panel (bottom-right) ───────────────────────── -->
-    <aside id="rei-chat-panel">
-      <div id="rei-chat-header" role="button" tabindex="0">
-        <strong>💬 chat with rei <span id="rei-chat-unread" hidden></span></strong>
-        <span id="rei-chat-toggle">collapse</span>
-      </div>
+    <aside id="rei-chat-panel" class="collapsed">
+      <button id="rei-chat-header" type="button" aria-expanded="false" aria-controls="rei-chat-list rei-chat-form">
+        <strong>Chat with Rei <span id="rei-chat-unread" hidden></span></strong>
+        <span id="rei-chat-toggle">Open</span>
+      </button>
       <div id="rei-chat-list"></div>
       <form id="rei-chat-form" autocomplete="off">
         <label class="sr-only" for="rei-chat-input">Message Rei</label>
         <textarea id="rei-chat-input" rows="1" placeholder="say something to rei — try /help" maxlength="1500"></textarea>
-        <div id="rei-chat-hint">enter to send · shift+enter for newline · /help for commands</div>
+        <div id="rei-chat-hint">General Rei chat · use the source runtime for session replies</div>
       </form>
     </aside>
 
